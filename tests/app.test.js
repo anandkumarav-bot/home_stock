@@ -125,7 +125,7 @@ test('Backup: file export and restore round trip', async () => {
 
   // Restore from file.
   await page.setInputFiles('#bkfile', file);
-  await page.getByText('Restored ✓ from the file.').waitFor();
+  await confirmRestore();
   assertRestored(before, await state());
 });
 
@@ -140,7 +140,7 @@ test('Backup: text export and restore round trip', async () => {
 
   await page.fill('#bk', text);
   await page.click('[data-a="imp"]');
-  assert.match(await appText(), /Restored\./);
+  await confirmRestore();
   assertRestored(before, await state());
 
   // A bad backup must be refused and leave the data alone.
@@ -161,6 +161,18 @@ async function eraseAll() {
   const s = await state();
   assert.deepEqual(s.d, {});
   assert.deepEqual(s.k, []);
+}
+
+// Newer versions ask "Replace your data?" before restoring; press yes if asked.
+async function confirmRestore() {
+  const yes = page.locator('[data-a="rs_ok"]');
+  await page.waitForFunction(
+    k => document.querySelector('[data-a="rs_ok"]') ||
+      Object.keys(JSON.parse(localStorage.getItem(k) || '{}').d || {}).length > 0,
+    KEY,
+  );
+  if (await yes.count()) await yes.click();
+  assert.match(await appText(), /Restored/);
 }
 
 function assertRestored(before, after) {
