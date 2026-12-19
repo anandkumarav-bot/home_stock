@@ -636,8 +636,9 @@ else if(d.ap){FAI().ap[d.ap]=+t.value;save();render()}
 else if(d.rl){FAI().rl[d.rl]=+t.value;save();render()}});
 /* ---- Money tab: salary to salary, where it went, Bank & Cash balances ---- */
 const SAL='Salary (ಸಂಬಳ)';
+const en=n=>String(n).replace(/\s*\([^)]*[\u0C80-\u0CFF][^)]*\)/g,'').trim()||String(n),enIt=it=>it?esc(it[3]||it[2]):'?';
 let mc=0,mk='sal',mf={},marm='',mAll=false,mSet=false,mmsg='';
-const MK={sal:['💰 Salary came','ಸಂಬಳ ಬಂತು'],sp:['🧾 Spent on something','ಖರ್ಚು'],wd:['🏧 Took cash from bank','ಕ್ಯಾಶ್ ತೆಗೆದದ್ದು'],dp:['🏦 Put cash in bank','ಬ್ಯಾಂಕ್‌ಗೆ ಜಮೆ'],inc:['➕ Other money came','ಬೇರೆ ಹಣ ಬಂತು']};
+const MK={sal:['💰 Salary came'],sp:['🧾 Spent on something'],wd:['🏧 Took cash from bank'],dp:['🏦 Put cash in bank'],inc:['➕ Other money came']};
 const MSP=['IE','DE','PU','IV','LN','CL','DR'];
 function mPer(){const t=today(),sd=[...new Set(FAI().v.filter(v=>v.cr==SAL).map(v=>v.d))].sort(),P=[];
 if(sd.length){for(let i=sd.length-1;i>=0;i--){const f=sd[i],e=i<sd.length-1?shD(sd[i+1],-1):'9999-12-31';P.push({f,t:e,lab:'Salary of '+new Date(f+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),s:1})}
@@ -650,14 +651,14 @@ const V=allV().filter(v=>inP(v,p.f,p.t)),ins={},outs={},hh={},diary=[];let inT=0
 V.forEach(v=>{const a=cs.includes(v.dr),b=cs.includes(v.cr);
  if(a&&b){diary.push([v,0]);return}
  if(a){inT+=v.a;ins[v.cr]=(ins[v.cr]||0)+v.a;diary.push([v,1])}
- else if(b){outT+=v.a;diary.push([v,-1]);if(v.h){(S.d[v.d]||{rows:[]}).rows.forEach(r=>{const tc=topCat(r.c),k=tc>=0?D.cats[tc][1]+' · '+D.cats[tc][0]:'Other';hh[k]=(hh[k]||0)+r.q*r.p})}else outs[v.dr]=(outs[v.dr]||0)+v.a}});
+ else if(b){outT+=v.a;diary.push([v,-1]);if(v.h){(S.d[v.d]||{rows:[]}).rows.forEach(r=>{const tc=topCat(r.c),k=tc>=0?D.cats[tc][1]:'Other';hh[k]=(hh[k]||0)+r.q*r.p})}else outs[v.dr]=(outs[v.dr]||0)+v.a}});
 const hT=Object.values(hh).reduce((s,x)=>s+x,0);
 const wh=[...Object.entries(hh).map(([n,x])=>[n,x,1]),...Object.entries(outs).map(([n,x])=>[n,x,0])].sort((a,b)=>b[1]-a[1]);
 const items={};Object.keys(S.d).filter(k=>k>=p.f&&k<=p.t).forEach(k=>S.d[k].rows.forEach(r=>{const key=r.i+'|'+(r.u||'');const x=items[key]||(items[key]={i:r.i,u:r.u||'',q:0,a:0,n:0});x.q+=+r.q;x.a+=r.q*r.p;x.n++}));
 const IL=Object.values(items).sort((a,b)=>b.a-a.a),ILs=mAll?IL:IL.slice(0,12);
 const opn=cs.reduce((s,n)=>s+clos(n,shD(p.f,-1)),0),cls=cs.reduce((s,n)=>s+clos(n,end),0),left=inT-outT;
 const bal=cs.map(n=>[n,clos(n,td)]),tot=bal.reduce((s,x)=>s+x[1],0),neg=bal.filter(x=>x[1]<-0.004);
-const op=(L,s)=>L.map(n=>`<option${n==s?' selected':''}>${esc(n)}</option>`).join('');
+const op=(L,s)=>L.map(n=>`<option value="${esc(n)}"${n==s?' selected':''}>${esc(en(n))}</option>`).join('');
 const k=mk,dv=k=='wd'?['Bank','Cash']:k=='dp'?['Cash','Bank']:null;
 if(mf.d==null)mf.d=td;if(!mf.pf||!cs.includes(mf.pf))mf.pf=k=='sal'||k=='inc'?(cs.includes('Bank')?'Bank':cs[0]):PF();
 if(dv){if(!cs.includes(mf.fr))mf.fr=cs.includes(dv[0])?dv[0]:cs[0];if(!cs.includes(mf.to))mf.to=cs.includes(dv[1])?dv[1]:cs.find(n=>n!=mf.fr)}
@@ -670,20 +671,20 @@ else if(k=='sp')fm+=FR('Spent on',`<select data-mf="ac"><option value="">Select<
 else fm+=FR('From',`<select data-mf="fr">${op(cs,mf.fr)}</select>`)+FR('To',`<select data-mf="to">${op(cs,mf.to)}</select>`)+FR('Amount ₹',MI('a'));
 fm+=FR('Note',MI('n','optional','text'));
 const pct=x=>outT>0?x/outT*100:0;
-const dRow=([v,s])=>{const nm=s==0?`${esc(v.cr)} → ${esc(v.dr)}`:s>0?`${esc(v.cr)} <small>into ${esc(v.dr)}</small>`:v.h?`🧺 Daily / Monthly buys <small>from ${esc(v.cr)}</small>`:`${esc(v.dr)} <small>from ${esc(v.cr)}</small>`;
+const dRow=([v,s])=>{const nm=s==0?`${esc(en(v.cr))} → ${esc(en(v.dr))}`:s>0?`${esc(en(v.cr))} <small>into ${esc(en(v.dr))}</small>`:v.h?`🧺 Daily / Monthly buys <small>from ${esc(en(v.cr))}</small>`:`${esc(en(v.dr))} <small>from ${esc(en(v.cr))}</small>`;
  return `<tr${v.h?` data-a="m_day" data-k="${v.d}"`:''}><td>${v.d.slice(5)}</td><td>${nm}${v.n&&!v.h?`<small>${esc(v.n)}</small>`:''}</td><td class="${s>0?'dn':s<0?'up':''}">${s>0?'+':s<0?'−':''}${f2(v.a)}</td><td>${v.h?'›':`<button class="txt" data-a="m_del" data-id="${v.id}">${marm==String(v.id)?'Tap again':'✕'}</button>`}</td></tr>`};
-app.innerHTML=`<div class="box"><h3>Bank &amp; Cash now · ಈಗ ಇರುವ ಹಣ</h3>${bal.map(([n,x])=>`<div class="ln"><span>${n=='Bank'?'🏦 ':n=='Cash'?'💵 ':''}${esc(n)}</span><span class="${x<-0.004?'up':''}">₹${f2(x)}</span></div>`).join('')}<div class="ln tot"><span>Total</span><span>₹${f2(tot)}</span></div>${neg.length?`<p class="ms">${neg.map(x=>esc(x[0])).join(', ')} shows minus. Record the cash you took from the bank, or set your starting balance below.</p>`:''}<div class="rs"><button class="sb" data-a="m_set">⚙ Starting balance</button><button class="sb" data-a="m_chk">🔎 Match with passbook</button></div>
+app.innerHTML=`<div class="box"><h3>Bank &amp; Cash now</h3>${bal.map(([n,x])=>`<div class="ln"><span>${n=='Bank'?'🏦 ':n=='Cash'?'💵 ':''}${esc(n)}</span><span class="${x<-0.004?'up':''}">₹${f2(x)}</span></div>`).join('')}<div class="ln tot"><span>Total</span><span>₹${f2(tot)}</span></div>${neg.length?`<p class="ms">${neg.map(x=>esc(x[0])).join(', ')} shows minus. Record the cash you took from the bank, or set your starting balance below.</p>`:''}<div class="rs"><button class="sb" data-a="m_set">⚙ Starting balance</button><button class="sb" data-a="m_chk">🔎 Match with passbook</button></div>
 ${mSet?`<p>Money you had on the day you started using this app. Enter it once.</p>${cs.map(n=>FR(esc(n)+' ₹',`<input data-mo="${esc(n)}" type="number" step="any" inputmode="decimal" value="${(LG(n).o||0)}">`)).join('')}<button class="pri" data-a="m_oset">Save starting balance</button>`:''}</div>
 <div class="box"><div class="rn"><button data-a="m_cy" data-n="1"${mc>=P.length-1?' disabled':''}>‹</button><b>${esc(p.lab)}</b><button data-a="m_cy" data-n="-1"${mc==0?' disabled':''}>›</button></div><p style="text-align:center">${p.f=='0000-00-00'?'up to':esc(p.f)+' to'} ${p.t>=td?'today':esc(p.t)}</p>
 <div class="ln"><span>Opening (Bank + Cash)</span><span>₹${f2(opn)}</span></div><div class="ln"><span>Money came in</span><span class="dn">+ ₹${f2(inT)}</span></div><div class="ln"><span>Money went out</span><span class="up">− ₹${f2(outT)}</span></div><div class="ln tot"><span>${p.t>=td?'Balance now':'Closing'} (Bank + Cash)</span><span>₹${f2(cls)}</span></div>
 <div class="ln"><span><b>${left>=0?'Saved / left from this money':'Spent more than came in'}</b></span><span class="${left>=0?'dn':'up'}"><b>₹${f2(Math.abs(left))}</b></span></div>${inT>0?`<div class="bt"><span style="width:${Math.min(outT/inT*100,100)}%;background:${outT>inT?'var(--bad)':'var(--acc)'}"></span></div><small>${(outT/inT*100).toFixed(0)}% of the money that came in is spent</small>`:''}
-${Object.keys(ins).length?'<div class="ph">Came in from</div>'+Object.entries(ins).sort((a,b)=>b[1]-a[1]).map(([n,x])=>`<div class="ln"><span>${esc(n)}</span><span>₹${f2(x)}</span></div>`).join(''):''}</div>
-<div class="box"><h3>Add money entry · ಹಣದ ಎಂಟ್ರಿ</h3><div class="mg">${Object.keys(MK).map(x=>`<button class="${x==k?'pri':''}" data-a="m_k" data-k="${x}">${MK[x][0]}<small style="display:block;opacity:.8">${MK[x][1]}</small></button>`).join('')}</div>
+${Object.keys(ins).length?'<div class="ph">Came in from</div>'+Object.entries(ins).sort((a,b)=>b[1]-a[1]).map(([n,x])=>`<div class="ln"><span>${esc(en(n))}</span><span>₹${f2(x)}</span></div>`).join(''):''}</div>
+<div class="box"><h3>Add money entry</h3><div class="mg">${Object.keys(MK).map(x=>`<button class="${x==k?'pri':''}" data-a="m_k" data-k="${x}">${MK[x][0]}</button>`).join('')}</div>
 ${k=='sp'?'<p>For groceries, milk, vegetables and other home items use the <b>Daily buy</b> tab, so each item is listed. Use this for rent, school fees, petrol, bills and the like.</p>':''}${fm}<button class="pri" data-a="m_save">Save</button>${mmsg?`<p class="ms${/✓/.test(mmsg)?' ok':''}">${esc(mmsg)}</p>`:''}
 ${FR('Daily buys paid from',`<select data-pf="1">${cs.map(n=>`<option value="${esc(n)}"${n==PF()?' selected':''}>${esc(n)}</option>`).join('')}</select>`)}</div>
-<h3 class="yh">Where the money went · ಎಲ್ಲಿ ಖರ್ಚಾಯಿತು</h3>${wh.length?`<div class="box">${wh.map(([n,x,h])=>`<div class="ln"><span>${h?'🧺 ':''}${esc(n)}</span><span>₹${f2(x)}</span></div><div class="bt"><span style="width:${pct(x).toFixed(1)}%;background:var(--acc)"></span></div>`).join('')}${hT?`<small>🧺 = Daily / Monthly buys, ₹${f2(hT)} in all</small>`:''}</div>`:'<p class="emp">No money went out in this period yet.</p>'}
-<h3 class="yh">Items purchased · ಖರೀದಿಸಿದ ಸಾಮಾನು (${IL.length})</h3>${IL.length?`<div class="tw r"><table><thead><tr><th>Item</th><th>Qty</th><th>₹</th></tr></thead><tbody>${ILs.map(x=>{const it=itemOf(x.i);return `<tr><td>${nm2(it)}</td><td>${fmt(x.q)} ${esc(x.u)}${x.n>1?`<small>${x.n} times</small>`:''}</td><td>${f2(x.a)}</td></tr>`}).join('')}</tbody><tfoot><tr class="ct"><td colspan="2">Total</td><td>${f2(IL.reduce((s,x)=>s+x.a,0))}</td></tr></tfoot></table></div>${IL.length>12?`<div class="box"><button data-a="m_all">${mAll?'Show top 12':'Show all '+IL.length+' items'}</button></div>`:''}`:'<p class="emp">No items bought in this period. Add them in the Daily buy tab.</p>'}
-<h3 class="yh">Money diary · ಹಣದ ದಿನಚರಿ</h3>${diary.length?`<div class="tw r mdy"><table><thead><tr><th>Date</th><th>What</th><th>₹</th><th></th></tr></thead><tbody>${diary.slice().reverse().map(dRow).join('')}</tbody></table></div>`:'<p class="emp">No entries in this period.</p>'}
+<h3 class="yh">Where the money went</h3>${wh.length?`<div class="box">${wh.map(([n,x,h])=>`<div class="ln"><span>${h?'🧺 ':''}${esc(en(n))}</span><span>₹${f2(x)}</span></div><div class="bt"><span style="width:${pct(x).toFixed(1)}%;background:var(--acc)"></span></div>`).join('')}${hT?`<small>🧺 = Daily / Monthly buys, ₹${f2(hT)} in all</small>`:''}</div>`:'<p class="emp">No money went out in this period yet.</p>'}
+<h3 class="yh">Items purchased (${IL.length})</h3>${IL.length?`<div class="tw r"><table><thead><tr><th>Item</th><th>Qty</th><th>₹</th></tr></thead><tbody>${ILs.map(x=>{const it=itemOf(x.i);return `<tr><td>${enIt(it)}</td><td>${fmt(x.q)} ${esc(x.u)}${x.n>1?`<small>${x.n} times</small>`:''}</td><td>${f2(x.a)}</td></tr>`}).join('')}</tbody><tfoot><tr class="ct"><td colspan="2">Total</td><td>${f2(IL.reduce((s,x)=>s+x.a,0))}</td></tr></tfoot></table></div>${IL.length>12?`<div class="box"><button data-a="m_all">${mAll?'Show top 12':'Show all '+IL.length+' items'}</button></div>`:''}`:'<p class="emp">No items bought in this period. Add them in the Daily buy tab.</p>'}
+<h3 class="yh">Money diary</h3>${diary.length?`<div class="tw r mdy"><table><thead><tr><th>Date</th><th>What</th><th>₹</th><th></th></tr></thead><tbody>${diary.slice().reverse().map(dRow).join('')}</tbody></table></div>`:'<p class="emp">No entries in this period.</p>'}
 <p class="emp">Every entry here also goes into Final Account (Day Book, Balance Sheet and so on), so both always agree.</p>`}
 function mact(a,b){const F=FAI(),k=b.dataset.k;if(a!='m_del')marm='';if(a!='m_save')mmsg='';
 if(a=='m_k'){mk=k;mf={d:mf.d}}
@@ -705,7 +706,7 @@ else if(a=='m_save'){const x=+mf.a,d=mf.d||today(),n=mf.n||'',cs=cashL();
   else{if(!LG(ac))F.l.push({n:ac,g:mk=='sp'?'IE':'IN',o:0,c:0});
    if(mk=='sp')F.v.push({id:Date.now(),d,t:'Payment',dr:ac,cr:pf,a:+x.toFixed(2),n,cc:''});
    else F.v.push({id:Date.now(),d,t:'Receipt',dr:pf,cr:ac,a:+x.toFixed(2),n,cc:''});
-   mmsg='Saved ✓ · ₹'+f2(x)+(mk=='sp'?' on '+ac+' from '+pf:' into '+pf);if(mk=='sal')mc=0}}
+   mmsg='Saved ✓ · ₹'+f2(x)+(mk=='sp'?' on '+en(ac)+' from '+pf:' into '+pf);if(mk=='sal')mc=0}}
  if(/✓/.test(mmsg)){mf={d:mf.d,pf:mf.pf,fr:mf.fr,to:mf.to,ac:mk=='sp'||mk=='inc'?((mf.nn||'').trim()||mf.ac):''}}}
 save();render()}
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d&&d.mf)mf[d.mf]=e.target.value});
