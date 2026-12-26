@@ -1,6 +1,6 @@
 /* Service worker: makes the app open offline. HTML is network-first (so a new version shows up as soon as you are online),
    everything else is cache-first. Bump VERSION to force an update. */
-const VERSION='hs-1.1',CORE='core-'+VERSION,FONTS='fonts-v1';
+const VERSION='hs-1.2',CORE='core-'+VERSION,FONTS='fonts-v1';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CORE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CORE&&k!==FONTS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
